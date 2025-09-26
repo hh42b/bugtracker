@@ -460,14 +460,16 @@ const BugList = () => {
                         >
                           <Edit size={12} />
                         </Link>
-                        <button
-                          onClick={() => setDeleteModal({ isOpen: true, bug })}
-                          className="btn btn-danger"
-                          style={{ padding: '4px 8px', fontSize: '12px' }}
-                          title="Delete Bug"
-                        >
-                          <Trash2 size={12} />
-                        </button>
+                        {isAdmin() && (
+                          <button
+                            onClick={() => setDeleteModal({ isOpen: true, bug })}
+                            className="btn btn-danger"
+                            style={{ padding: '4px 8px', fontSize: '12px' }}
+                            title="Delete Bug"
+                          >
+                            <Trash2 size={12} />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>

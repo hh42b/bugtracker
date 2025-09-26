@@ -232,7 +232,7 @@ CREATE POLICY "Users can update bugs they reported or are assigned to" ON public
 CREATE POLICY "Admins can delete bugs" ON public.bugs
   FOR DELETE USING (
     EXISTS (
-      SELECT 1 FROM public.users 
+      SELECT 1 FROM public.users
       WHERE id = auth.uid() AND role = 'admin'
     )
   );

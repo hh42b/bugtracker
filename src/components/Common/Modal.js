@@ -22,18 +22,21 @@ const Modal = ({ isOpen, onClose, title, children, size = 'medium' }) => {
 
   if (!isOpen) return null
 
-  const sizeClasses = {
-    small: { maxWidth: '400px' },
-    medium: { maxWidth: '600px' },
-    large: { maxWidth: '800px' },
-    full: { maxWidth: '95vw' }
+  const getSizeStyle = (size) => {
+    switch (size) {
+      case 'small': return { maxWidth: '400px' }
+      case 'medium': return { maxWidth: '600px' }
+      case 'large': return { maxWidth: '800px' }
+      case 'full': return { maxWidth: '95vw' }
+      default: return { maxWidth: '600px' }
+    }
   }
 
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div 
         className="modal" 
-        style={{ ...sizeClasses[size] }}
+        style={getSizeStyle(size)}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="modal-header">

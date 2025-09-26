@@ -296,14 +296,7 @@ const BugDetail = () => {
         </div>
       )}
 
-      <div style={{ 
-        display: 'grid', 
-        gridTemplateColumns: '2fr 1fr', 
-        gap: '24px',
-        '@media (max-width: 768px)': {
-          gridTemplateColumns: '1fr'
-        }
-      }}>
+      <div className="bug-detail-grid">
         {/* Main Content */}
         <div>
           {/* Bug Details */}

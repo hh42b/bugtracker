@@ -16,6 +16,9 @@ export const AuthProvider = ({ children }) => {
   const [userProfile, setUserProfile] = useState(null)
   const [loading, setLoading] = useState(true)
 
+  // Debug logging
+  console.log('AuthContext state:', { user: !!user, userProfile: !!userProfile, loading })
+
   useEffect(() => {
     // Get initial session
     const getInitialSession = async () => {

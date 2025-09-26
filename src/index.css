@@ -339,3 +339,16 @@ code {
 .gap-2 { gap: 16px; }
 
 .w-100 { width: 100%; }
+
+/* Bug detail responsive grid */
+.bug-detail-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 24px;
+}
+
+@media (max-width: 768px) {
+  .bug-detail-grid {
+    grid-template-columns: 1fr;
+  }
+}

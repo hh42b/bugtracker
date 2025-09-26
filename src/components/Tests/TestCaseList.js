@@ -22,7 +22,7 @@ import {
 import { format } from 'date-fns'
 
 const TestCaseList = () => {
-  const { user } = useAuth()
+  const { user, userProfile, isAdmin } = useAuth()
   const [testCases, setTestCases] = useState([])
   const [projects, setProjects] = useState([])
   const [loading, setLoading] = useState(true)
@@ -493,14 +493,16 @@ const TestCaseList = () => {
                         >
                           <Play size={12} />
                         </Link>
-                        <button
-                          onClick={() => setDeleteModal({ isOpen: true, testCase })}
-                          className="btn btn-danger"
-                          style={{ padding: '4px 8px', fontSize: '12px' }}
-                          title="Delete Test Case"
-                        >
-                          <Trash2 size={12} />
-                        </button>
+                        {(isAdmin() || testCase.created_by === userProfile?.id) && (
+                          <button
+                            onClick={() => setDeleteModal({ isOpen: true, testCase })}
+                            className="btn btn-danger"
+                            style={{ padding: '4px 8px', fontSize: '12px' }}
+                            title="Delete Test Case"
+                          >
+                            <Trash2 size={12} />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>

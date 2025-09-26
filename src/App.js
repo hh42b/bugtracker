@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState, useEffect } from 'react'
 import { BrowserRouter, Navigate, Routes, Route } from 'react-router-dom'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
 import Navbar from './components/Layout/Navbar'
@@ -25,18 +25,24 @@ import ErrorBoundary from './components/Error/ErrorBoundary'
 const ProtectedRoute = ({ children, adminOnly = false }) => {
   const { user, userProfile, loading } = useAuth()
 
+  console.log('ProtectedRoute check:', { user: !!user, userProfile, loading, adminOnly, path: window.location.pathname })
+
   if (loading) {
+    console.log('ProtectedRoute: Still loading, showing spinner')
     return <LoadingSpinner />
   }
 
   if (!user) {
+    console.log('ProtectedRoute: No user, redirecting to login')
     return <Navigate to="/login" replace />
   }
 
   if (adminOnly && userProfile?.role !== 'admin') {
+    console.log('ProtectedRoute: Not admin, redirecting to dashboard')
     return <Navigate to="/dashboard" replace />
   }
 
+  console.log('ProtectedRoute: Access granted')
   return children
 }
 
@@ -57,9 +63,22 @@ const PublicRoute = ({ children }) => {
 
 
 function App() {
+  // Force re-render key to help with caching issues
+  const [key, setKey] = useState(0)
+
+  useEffect(() => {
+    // Listen for navigation events and force re-render if needed
+    const handleNavigation = () => {
+      setKey(prev => prev + 1)
+    }
+
+    window.addEventListener('popstate', handleNavigation)
+    return () => window.removeEventListener('popstate', handleNavigation)
+  }, [])
+
   return (
     <AuthProvider>
-      <BrowserRouter>
+      <BrowserRouter key={key}>
         <div className="App">
           <Navbar />
           <ErrorBoundary>
@@ -198,6 +217,9 @@ function App() {
                     </ProtectedRoute>
                   }
                 />
+
+                {/* Test route for debugging */}
+                <Route path="/test" element={<div style={{padding: '20px'}}><h1>Test Route</h1><p>If you can see this, routing is working!</p><a href="/dashboard">Go to Dashboard</a></div>} />
 
                 {/* Default redirect */}
                 <Route path="/" element={<Navigate to="/dashboard" replace />} />
