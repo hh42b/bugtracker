@@ -4,6 +4,7 @@ import { supabase, TABLES, TEST_STATUS, BUG_PRIORITY } from '../../config/supaba
 import { useAuth } from '../../contexts/AuthContext'
 import LoadingSpinner from '../Common/LoadingSpinner'
 import StatusBadge from '../Common/StatusBadge'
+import Modal from '../Common/Modal'
 import { 
   Plus, 
   Search, 
@@ -33,6 +34,7 @@ const TestCaseList = () => {
     feature_area: ''
   })
   const [message, setMessage] = useState({ type: '', text: '' })
+  const [deleteModal, setDeleteModal] = useState({ isOpen: false, testCase: null })
 
   useEffect(() => {
     fetchTestCases()
@@ -42,21 +44,28 @@ const TestCaseList = () => {
   const fetchTestCases = async () => {
     try {
       setLoading(true)
-      const { data, error } = await supabase
-        .from(TABLES.TEST_CASES)
-        .select(`
-          *,
-          project:project_id(name),
-          creator:created_by(full_name),
-          execution_count:test_executions(count)
-        `)
-        .order('created_at', { ascending: false })
+      const timeout = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('Request timeout after 10 seconds')), 10000)
+      )
+
+      const { data, error } = await Promise.race([
+        supabase
+          .from(TABLES.TEST_CASES)
+          .select(`
+            *,
+            project:project_id(name),
+            creator:created_by(full_name)
+          `)
+          .order('created_at', { ascending: false }),
+        timeout
+      ])
 
       if (error) throw error
       setTestCases(data || [])
     } catch (error) {
       console.error('Error fetching test cases:', error)
-      setMessage({ type: 'error', text: 'Failed to fetch test cases' })
+      setMessage({ type: 'error', text: 'Failed to fetch test cases. Please check your connection or permissions.' })
+      setTestCases([]) // Ensure empty on error
     } finally {
       setLoading(false)
     }
@@ -73,6 +82,40 @@ const TestCaseList = () => {
       setProjects(data || [])
     } catch (error) {
       console.error('Error fetching projects:', error)
+    }
+  }
+
+  const handleDeleteTestCase = async () => {
+    if (!deleteModal.testCase) return
+
+    try {
+      console.log('Attempting to delete test case:', deleteModal.testCase.id)
+      const { data, error } = await supabase
+        .from(TABLES.TEST_CASES)
+        .delete()
+        .eq('id', deleteModal.testCase.id)
+        .select()
+
+      console.log('Delete response:', { data, error })
+
+      if (error) {
+        console.error('Supabase delete error:', error)
+        throw error
+      }
+
+      // Check if any rows were actually deleted
+      if (!data || data.length === 0) {
+        console.warn('No rows were deleted - possibly due to RLS policies or item not found')
+        setMessage({ type: 'warning', text: 'Test case was not found or you don\'t have permission to delete it' })
+      } else {
+        setMessage({ type: 'success', text: 'Test case deleted successfully' })
+      }
+
+      fetchTestCases() // Refresh the list
+      setDeleteModal({ isOpen: false, testCase: null })
+    } catch (error) {
+      console.error('Error deleting test case:', error)
+      setMessage({ type: 'error', text: `Failed to delete test case: ${error.message}` })
     }
   }
 
@@ -450,6 +493,14 @@ const TestCaseList = () => {
                         >
                           <Play size={12} />
                         </Link>
+                        <button
+                          onClick={() => setDeleteModal({ isOpen: true, testCase })}
+                          className="btn btn-danger"
+                          style={{ padding: '4px 8px', fontSize: '12px' }}
+                          title="Delete Test Case"
+                        >
+                          <Trash2 size={12} />
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -459,6 +510,35 @@ const TestCaseList = () => {
           </div>
         )}
       </div>
+
+      {/* Delete Confirmation Modal */}
+      <Modal
+        isOpen={deleteModal.isOpen}
+        onClose={() => setDeleteModal({ isOpen: false, testCase: null })}
+        title="Delete Test Case"
+        size="small"
+      >
+        <div>
+          <p>Are you sure you want to delete the test case "{deleteModal.testCase?.title}"?</p>
+          <p style={{ color: '#dc3545', fontSize: '14px', marginTop: '8px' }}>
+            This action cannot be undone.
+          </p>
+          <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', marginTop: '16px' }}>
+            <button
+              onClick={() => setDeleteModal({ isOpen: false, testCase: null })}
+              className="btn btn-secondary"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleDeleteTestCase}
+              className="btn btn-danger"
+            >
+              Delete
+            </button>
+          </div>
+        </div>
+      </Modal>
     </div>
   )
 }

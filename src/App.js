@@ -9,6 +9,8 @@ import BugList from './components/Bugs/BugList'
 import BugDetail from './components/Bugs/BugDetail'
 import CreateBug from './components/Bugs/CreateBug'
 import TestCaseList from './components/Tests/TestCaseList'
+import TestCaseDetail from './components/Tests/TestCaseDetail'
+import TestCaseEdit from './components/Tests/TestCaseEdit'
 import CreateTestCase from './components/Tests/CreateTestCase'
 import TestRunList from './components/Tests/TestRunList'
 import CreateTestRun from './components/Tests/CreateTestRun'
@@ -127,6 +129,22 @@ function App() {
                   element={
                     <ProtectedRoute>
                       <CreateTestCase />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/tests/cases/:id"
+                  element={
+                    <ProtectedRoute>
+                      <TestCaseDetail />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/tests/cases/:id/edit"
+                  element={
+                    <ProtectedRoute>
+                      <TestCaseEdit />
                     </ProtectedRoute>
                   }
                 />

@@ -4,6 +4,7 @@ import { useAuth } from '../../contexts/AuthContext'
 import { supabase, TABLES, BUG_STATUS, BUG_PRIORITY } from '../../config/supabase'
 import LoadingSpinner from '../Common/LoadingSpinner'
 import StatusBadge from '../Common/StatusBadge'
+import Modal from '../Common/Modal'
 import { 
   Bug, 
   Plus, 
@@ -11,7 +12,10 @@ import {
   Filter,
   Calendar,
   User,
-  AlertTriangle
+  AlertTriangle,
+  Eye,
+  Edit,
+  Trash2
 } from 'lucide-react'
 import { format } from 'date-fns'
 
@@ -29,6 +33,8 @@ const BugList = () => {
   })
   const [users, setUsers] = useState([])
   const [projects, setProjects] = useState([])
+  const [deleteModal, setDeleteModal] = useState({ isOpen: false, bug: null })
+  const [message, setMessage] = useState({ type: '', text: '' })
 
   useEffect(() => {
     fetchUsers()
@@ -70,7 +76,7 @@ const BugList = () => {
   const fetchBugs = async () => {
     try {
       setLoading(true)
-      
+
       let query = supabase
         .from(TABLES.BUGS)
         .select(`
@@ -111,12 +117,21 @@ const BugList = () => {
         }
       }
 
-      const { data, error } = await query.order('created_at', { ascending: false })
+      const timeout = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('Request timeout after 10 seconds')), 10000)
+      )
+
+      const { data, error } = await Promise.race([
+        query.order('created_at', { ascending: false }),
+        timeout
+      ])
 
       if (error) throw error
       setBugs(data || [])
     } catch (error) {
       console.error('Error fetching bugs:', error)
+      setMessage({ type: 'error', text: 'Failed to load bugs. Please check your connection or permissions.' })
+      setBugs([]) // Ensure bugs is empty on error
     } finally {
       setLoading(false) // <-- always stop loading
     }
@@ -143,6 +158,40 @@ const BugList = () => {
       reporter: ''
     })
     setSearchParams({})
+  }
+
+  const handleDeleteBug = async () => {
+    if (!deleteModal.bug) return
+
+    try {
+      console.log('Attempting to delete bug:', deleteModal.bug.id)
+      const { data, error } = await supabase
+        .from(TABLES.BUGS)
+        .delete()
+        .eq('id', deleteModal.bug.id)
+        .select()
+
+      console.log('Delete response:', { data, error })
+
+      if (error) {
+        console.error('Supabase delete error:', error)
+        throw error
+      }
+
+      // Check if any rows were actually deleted
+      if (!data || data.length === 0) {
+        console.warn('No rows were deleted - possibly due to RLS policies or item not found')
+        setMessage({ type: 'warning', text: 'Bug was not found or you don\'t have permission to delete it' })
+      } else {
+        setMessage({ type: 'success', text: 'Bug deleted successfully' })
+      }
+
+      fetchBugs() // Refresh the list
+      setDeleteModal({ isOpen: false, bug: null })
+    } catch (error) {
+      console.error('Error deleting bug:', error)
+      setMessage({ type: 'error', text: `Failed to delete bug: ${error.message}` })
+    }
   }
 
   if (loading) {
@@ -176,6 +225,12 @@ const BugList = () => {
           New Bug Report
         </Link>
       </div>
+
+      {message.text && (
+        <div className={`alert alert-${message.type}`} style={{ marginBottom: '20px' }}>
+          {message.text}
+        </div>
+      )}
 
       {/* Filters */}
       <div className="card" style={{ marginBottom: '24px' }}>
@@ -327,6 +382,7 @@ const BugList = () => {
                   <th>Reporter</th>
                   <th>Assignee</th>
                   <th>Created</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -388,6 +444,32 @@ const BugList = () => {
                         {format(new Date(bug.created_at), 'MMM dd, yyyy')}
                       </div>
                     </td>
+                    <td>
+                      <div style={{ display: 'flex', gap: '4px' }}>
+                        <Link
+                          to={`/bugs/${bug.id}`}
+                          className="btn btn-secondary"
+                          style={{ padding: '4px 8px', fontSize: '12px' }}
+                        >
+                          <Eye size={12} />
+                        </Link>
+                        <Link
+                          to={`/bugs/${bug.id}/edit`}
+                          className="btn btn-primary"
+                          style={{ padding: '4px 8px', fontSize: '12px' }}
+                        >
+                          <Edit size={12} />
+                        </Link>
+                        <button
+                          onClick={() => setDeleteModal({ isOpen: true, bug })}
+                          className="btn btn-danger"
+                          style={{ padding: '4px 8px', fontSize: '12px' }}
+                          title="Delete Bug"
+                        >
+                          <Trash2 size={12} />
+                        </button>
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -395,6 +477,35 @@ const BugList = () => {
           </div>
         </div>
       )}
+
+      {/* Delete Confirmation Modal */}
+      <Modal
+        isOpen={deleteModal.isOpen}
+        onClose={() => setDeleteModal({ isOpen: false, bug: null })}
+        title="Delete Bug Report"
+        size="small"
+      >
+        <div>
+          <p>Are you sure you want to delete the bug report "{deleteModal.bug?.title}"?</p>
+          <p style={{ color: '#dc3545', fontSize: '14px', marginTop: '8px' }}>
+            This action cannot be undone.
+          </p>
+          <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', marginTop: '16px' }}>
+            <button
+              onClick={() => setDeleteModal({ isOpen: false, bug: null })}
+              className="btn btn-secondary"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleDeleteBug}
+              className="btn btn-danger"
+            >
+              Delete
+            </button>
+          </div>
+        </div>
+      </Modal>
     </div>
   )
 }

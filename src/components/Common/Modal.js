@@ -23,10 +23,10 @@ const Modal = ({ isOpen, onClose, title, children, size = 'medium' }) => {
   if (!isOpen) return null
 
   const sizeClasses = {
-    small: 'max-width: 400px',
-    medium: 'max-width: 600px',
-    large: 'max-width: 800px',
-    full: 'max-width: 95vw'
+    small: { maxWidth: '400px' },
+    medium: { maxWidth: '600px' },
+    large: { maxWidth: '800px' },
+    full: { maxWidth: '95vw' }
   }
 
   return (
