@@ -29,7 +29,8 @@ const CreateBug = () => {
     expected_behavior: '',
     actual_behavior: '',
     environment_info: '',
-    browser_info: ''
+    browser_info: '',
+    file_path: ''
   })
   const [errors, setErrors] = useState({})
 
@@ -127,6 +128,20 @@ const CreateBug = () => {
         .single()
 
       if (error) throw error
+
+      // Trigger Zencoder webhook if bug has environment info (potential stack trace)
+      if (formData.environment_info) {
+        try {
+          await fetch('/api/trigger-zencoder', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ bugId: data.id })
+          })
+        } catch (webhookError) {
+          console.error('Failed to trigger Zencoder:', webhookError)
+          // Don't fail the bug creation
+        }
+      }
 
       navigate(`/bugs/${data.id}`)
     } catch (error) {
@@ -414,6 +429,21 @@ const CreateBug = () => {
                   disabled={loading}
                 />
               </div>
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">
+                File Path
+              </label>
+              <input
+                type="text"
+                name="file_path"
+                value={formData.file_path}
+                onChange={handleChange}
+                className="form-control"
+                placeholder="Path to the file where the error occurred"
+                disabled={loading}
+              />
             </div>
           </div>
 

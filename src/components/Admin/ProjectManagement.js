@@ -23,7 +23,8 @@ const ProjectManagement = () => {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false)
   const [formData, setFormData] = useState({
     name: '',
-    description: ''
+    description: '',
+    repo_url: ''
   })
   const [message, setMessage] = useState({ type: '', text: '' })
 
@@ -59,7 +60,7 @@ const ProjectManagement = () => {
   )
 
   const handleCreateProject = () => {
-    setFormData({ name: '', description: '' })
+    setFormData({ name: '', description: '', repo_url: '' })
     setIsCreateModalOpen(true)
   }
 
@@ -67,7 +68,8 @@ const ProjectManagement = () => {
     setSelectedProject(project)
     setFormData({
       name: project.name,
-      description: project.description || ''
+      description: project.description || '',
+      repo_url: project.repo_url || ''
     })
     setIsEditModalOpen(true)
   }
