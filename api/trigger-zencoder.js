@@ -41,9 +41,17 @@ module.exports = async (req, res) => {
     const payload = {
       issue_id: bug.id,
       repository_url: bug.projects.repo_url,
+      bug_details: {
+        title: bug.title,
+        description: bug.description,
+        steps_to_reproduce: bug.steps_to_reproduce,
+        expected_behavior: bug.expected_behavior,
+        actual_behavior: bug.actual_behavior
+      },
       error_details: {
         stack_trace: bug.environment_info || '',
-        file_path: bug.file_path || ''
+        file_path: bug.file_path || '',
+        browser_info: bug.browser_info || ''
       },
       target_branch: 'main' // Can be configured per project later
     }

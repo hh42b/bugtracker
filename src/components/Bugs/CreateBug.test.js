@@ -5,10 +5,16 @@ import { BrowserRouter } from 'react-router-dom'
 import CreateBug from './CreateBug'
 import { useAuth } from '../../contexts/AuthContext'
 import { supabase, TABLES, BUG_PRIORITY, BUG_SEVERITY } from '../../config/supabase'
+import { sendBugToFreely } from '../../utils/freelyIntegration'
 
 // Mock the AuthContext
 jest.mock('../../contexts/AuthContext', () => ({
   useAuth: jest.fn()
+}))
+
+// Mock Freely Integration
+jest.mock('../../utils/freelyIntegration', () => ({
+  sendBugToFreely: jest.fn()
 }))
 
 // Mock supabase config
@@ -95,6 +101,7 @@ describe('CreateBug Component', () => {
     
     supabase.from.mockReturnValue(mockSupabaseChain)
     global.fetch.mockClear()
+    sendBugToFreely.mockResolvedValue({ success: true, bug_report_id: 'default-id' })
   })
 
   describe('Initial Render and Data Fetching', () => {
@@ -550,14 +557,17 @@ describe('CreateBug Component', () => {
       consoleSpy.mockRestore()
     })
 
-    test('triggers Zencoder webhook when environment info is provided', async () => {
+    test('sends bug to Freely AI on successful creation', async () => {
       const user = userEvent.setup()
-      global.fetch.mockResolvedValueOnce({ ok: true })
+      sendBugToFreely.mockResolvedValueOnce({ 
+        success: true, 
+        bug_report_id: 'freely-report-123' 
+      })
       mockSupabaseChain.select
         .mockResolvedValueOnce({ data: mockProjects, error: null })
         .mockResolvedValueOnce({ data: mockUsers, error: null })
       mockSupabaseChain.insert.mockResolvedValueOnce({ 
-        data: { id: 'bug-123' }, 
+        data: { id: 'bug-123', title: 'Test Bug', description: 'Bug description' }, 
         error: null 
       })
 
@@ -571,26 +581,29 @@ describe('CreateBug Component', () => {
         expect(screen.getByText('Project Alpha')).toBeInTheDocument()
       })
 
-      // Fill form with environment info
+      // Fill form
       await user.type(screen.getByLabelText('Bug Title *'), 'Test Bug')
       await user.type(screen.getByLabelText('Description *'), 'Bug description')
       await user.selectOptions(screen.getByLabelText('Project *'), 'project-1')
-      await user.type(screen.getByLabelText('Environment Information'), 'Stack trace here')
+      await user.type(screen.getByLabelText('File Path'), 'src/App.js')
       await user.click(screen.getByRole('button', { name: /create bug report/i }))
 
       await waitFor(() => {
-        expect(global.fetch).toHaveBeenCalledWith('/api/trigger-zencoder', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ bugId: 'bug-123' })
-        })
+        expect(sendBugToFreely).toHaveBeenCalledWith(
+          expect.objectContaining({
+            id: 'bug-123',
+            title: 'Test Bug',
+            description: 'Bug description',
+            reporter: mockUserProfile
+          })
+        )
       })
     })
 
-    test('handles Zencoder webhook failure gracefully', async () => {
+    test('handles Freely AI webhook failure gracefully', async () => {
       const user = userEvent.setup()
       const consoleSpy = jest.spyOn(console, 'error').mockImplementation()
-      global.fetch.mockRejectedValueOnce(new Error('Webhook failed'))
+      sendBugToFreely.mockRejectedValueOnce(new Error('Webhook failed'))
       mockSupabaseChain.select
         .mockResolvedValueOnce({ data: mockProjects, error: null })
         .mockResolvedValueOnce({ data: mockUsers, error: null })
@@ -609,16 +622,15 @@ describe('CreateBug Component', () => {
         expect(screen.getByText('Project Alpha')).toBeInTheDocument()
       })
 
-      // Fill form with environment info
+      // Fill form
       await user.type(screen.getByLabelText('Bug Title *'), 'Test Bug')
       await user.type(screen.getByLabelText('Description *'), 'Bug description')
       await user.selectOptions(screen.getByLabelText('Project *'), 'project-1')
-      await user.type(screen.getByLabelText('Environment Information'), 'Stack trace here')
       await user.click(screen.getByRole('button', { name: /create bug report/i }))
 
       await waitFor(() => {
         expect(mockNavigate).toHaveBeenCalledWith('/bugs/bug-123')
-        expect(consoleSpy).toHaveBeenCalledWith('Failed to trigger Zencoder:', expect.any(Error))
+        expect(consoleSpy).toHaveBeenCalledWith('⚠️ Failed to send to Freely AI:', expect.any(Error))
       })
 
       consoleSpy.mockRestore()

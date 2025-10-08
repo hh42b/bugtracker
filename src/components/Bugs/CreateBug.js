@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import { supabase, TABLES, BUG_PRIORITY, BUG_SEVERITY } from '../../config/supabase'
 import LoadingSpinner from '../Common/LoadingSpinner'
+import { sendBugToFreely } from '../../utils/freelyIntegration'
 import { 
   Bug, 
   Save, 
@@ -129,18 +130,19 @@ const CreateBug = () => {
 
       if (error) throw error
 
-      // Trigger Zencoder webhook if bug has environment info (potential stack trace)
-      if (formData.environment_info) {
-        try {
-          await fetch('/api/trigger-zencoder', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ bugId: data.id })
-          })
-        } catch (webhookError) {
-          console.error('Failed to trigger Zencoder:', webhookError)
-          // Don't fail the bug creation
+      // 🤖 Send bug to Freely AI for automatic analysis and fixing
+      try {
+        const freelyResult = await sendBugToFreely({
+          ...data,
+          reporter: userProfile
+        })
+        
+        if (freelyResult.success) {
+          console.log('✅ Bug sent to Freely AI! Report ID:', freelyResult.bug_report_id)
         }
+      } catch (webhookError) {
+        console.error('⚠️ Failed to send to Freely AI:', webhookError)
+        // Don't fail the bug creation if webhook fails
       }
 
       navigate(`/bugs/${data.id}`)

@@ -5,12 +5,12 @@ import { useAuth } from '../../contexts/AuthContext'
 import LoadingSpinner from '../Common/LoadingSpinner'
 import StatusBadge from '../Common/StatusBadge'
 import Modal from '../Common/Modal'
-import { 
-  ArrowLeft, 
-  Edit, 
-  Trash2, 
-  MessageCircle, 
-  Paperclip, 
+import {
+  ArrowLeft,
+  Edit,
+  Trash2,
+  MessageCircle,
+  Paperclip,
   Calendar,
   User,
   AlertTriangle,
@@ -21,6 +21,7 @@ import {
   Download,
   X
 } from 'lucide-react'
+import ZencoderButton from './ZencoderButton'
 import { format } from 'date-fns'
 
 const BugDetail = () => {
@@ -307,6 +308,11 @@ const BugDetail = () => {
             <div style={{ whiteSpace: 'pre-wrap', lineHeight: '1.6' }}>
               {bug.description}
             </div>
+            <ZencoderButton
+              bugId={bug.id}
+              bugStatus={bug.status}
+              onStatusUpdate={(newStatus) => setBug({ ...bug, status: newStatus })}
+            />
           </div>
 
           {/* Attachments */}
