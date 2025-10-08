@@ -22,6 +22,7 @@ import {
   X
 } from 'lucide-react'
 import ZencoderButton from './ZencoderButton'
+import ZencoderAnalysisPanel from './ZencoderAnalysisPanel'
 import { format } from 'date-fns'
 
 const BugDetail = () => {
@@ -314,6 +315,9 @@ const BugDetail = () => {
               onStatusUpdate={(newStatus) => setBug({ ...bug, status: newStatus })}
             />
           </div>
+
+          {/* Zencoder Analysis Panel */}
+          <ZencoderAnalysisPanel bugId={bug.id} />
 
           {/* Attachments */}
           {attachments.length > 0 && (

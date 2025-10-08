@@ -18,6 +18,7 @@ import {
   Trash2
 } from 'lucide-react'
 import { format } from 'date-fns'
+import ZencoderStatusBadge from './ZencoderStatusBadge'
 
 const BugList = () => {
   const { userProfile, isAdmin } = useAuth()
@@ -412,6 +413,9 @@ const BugList = () => {
                           {bug.description}
                         </div>
                       )}
+                      <div style={{ marginTop: '6px' }}>
+                        <ZencoderStatusBadge bugId={bug.id} />
+                      </div>
                     </td>
                     <td>
                       <StatusBadge status={bug.status} type="status" />
