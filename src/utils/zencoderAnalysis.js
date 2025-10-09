@@ -11,7 +11,7 @@ export async function getZencoderAnalysis(externalBugId) {
       .from(FREELY_TABLES.BUG_REPORTS)
       .select('id, external_bug_id, metadata, status, created_at, updated_at')
       .eq('external_bug_id', String(externalBugId))
-      .single()
+      .maybeSingle()
 
     if (error) {
       console.error('Error fetching Zencoder analysis:', error)

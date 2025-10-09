@@ -5,6 +5,7 @@ import { supabase, TABLES, BUG_STATUS, BUG_PRIORITY } from '../../config/supabas
 import LoadingSpinner from '../Common/LoadingSpinner'
 import StatusBadge from '../Common/StatusBadge'
 import Modal from '../Common/Modal'
+import SyncBugStatus from './SyncBugStatus'
 import { 
   Bug, 
   Plus, 
@@ -221,10 +222,22 @@ const BugList = () => {
             {bugs.length} bug{bugs.length !== 1 ? 's' : ''} found
           </p>
         </div>
-        <Link to="/bugs/new" className="btn btn-primary">
-          <Plus size={16} />
-          New Bug Report
-        </Link>
+        <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+          <SyncBugStatus onSyncComplete={(result) => {
+            console.log('Sync completed, refreshing bug list...')
+            fetchBugs()
+            if (result.updates.length > 0) {
+              setMessage({ 
+                type: 'success', 
+                text: `Successfully synced ${result.updates.length} bug${result.updates.length !== 1 ? 's' : ''} from Freely AI` 
+              })
+            }
+          }} />
+          <Link to="/bugs/new" className="btn btn-primary">
+            <Plus size={16} />
+            New Bug Report
+          </Link>
+        </div>
       </div>
 
       {message.text && (

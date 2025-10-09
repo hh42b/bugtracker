@@ -20,7 +20,7 @@ export async function sendBugToFreely(bug) {
     }
 
     const payload = {
-      bug_id: bug.id.toString(),
+      external_bug_id: bug.id.toString(),  // Changed from bug_id to external_bug_id
       title: bug.title,
       description: bug.description,
       severity: mapSeverity(bug.severity),

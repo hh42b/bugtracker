@@ -17,6 +17,7 @@
   },
   "scripts": {
     "start": "react-scripts start",
+    "dev": "vercel dev",
     "start:clean": "rm -rf node_modules/.cache && react-scripts start",
     "build": "react-scripts build",
     "test": "react-scripts test",

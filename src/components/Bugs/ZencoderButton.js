@@ -20,16 +20,24 @@ const ZencoderButton = ({ bugId, bugStatus, onStatusUpdate }) => {
         body: JSON.stringify({ bugId })
       })
 
-      const data = await response.json()
+      let data
+      try {
+        data = await response.json()
+      } catch (jsonError) {
+        // If response is not JSON, try to get text
+        const textResponse = await response.text()
+        console.error('Non-JSON response:', textResponse)
+        throw new Error('Server returned invalid response')
+      }
 
       if (response.ok) {
         setMessage('Bug sent to Zencoder Agent successfully!')
         if (onStatusUpdate) onStatusUpdate('in_progress')
       } else {
-        setMessage(`Error: ${data.error}`)
+        setMessage(`Error: ${data.error || 'Unknown error'}`)
       }
     } catch (error) {
-      setMessage('Network error. Please try again.')
+      setMessage(`Network error: ${error.message}`)
       console.error('Error sending to Zencoder:', error)
     } finally {
       setIsLoading(false)
