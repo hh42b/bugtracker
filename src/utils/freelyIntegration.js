@@ -20,7 +20,7 @@ export async function sendBugToFreely(bug) {
     }
 
     const payload = {
-      external_bug_id: bug.id.toString(),  // Changed from bug_id to external_bug_id
+      bug_id: bug.id.toString(),  // Webhook requires bug_id field
       title: bug.title,
       description: bug.description,
       severity: mapSeverity(bug.severity),
